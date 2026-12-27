@@ -1,0 +1,18 @@
+[package]
+name = "etcd-plugin"
+version = "0.1.0"
+edition = "2024"
+description = "Tabularis driver plugin for etcd v3"
+repository = "https://github.com/TabularisDB/tabularis-etcd-plugin"
+license = "Apache-2.0"
+publish = false
+default-run = "etcd-plugin"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "symbols"

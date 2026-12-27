@@ -1,0 +1,20 @@
+name: tabularis-etcd-fixture
+services:
+  etcd:
+    image: gcr.io/etcd-development/etcd:v3.6.18
+    command:
+      - /usr/local/bin/etcd
+      - --name=fixture
+      - --data-dir=/tmp/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://127.0.0.1:2379
+      - --listen-peer-urls=http://127.0.0.1:2380
+      - --initial-advertise-peer-urls=http://127.0.0.1:2380
+      - --initial-cluster=fixture=http://127.0.0.1:2380
+    ports:
+      - "127.0.0.1:2379:2379"
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

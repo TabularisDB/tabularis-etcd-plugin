@@ -1,0 +1,11 @@
+/target/
+.gitnexus/
+.idea/
+.vscode/
+.DS_Store
+.env
+*.pem
+*.key
+__pycache__/
+.venv/
+/dist/

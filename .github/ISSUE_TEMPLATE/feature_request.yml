@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest an etcd driver capability
+title: "[Feat]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Motivation and prerequisites
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Feature proposal and example using synthetic data
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
