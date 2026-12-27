@@ -187,6 +187,17 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --all-targets
 ```
 
+Run just the [P0 connection tests](tests/connection.rs) with:
+
+```sh
+cargo test --locked --test connection
+```
+
+These tests use disposable loopback sockets, not Docker or a running etcd
+server. They check input validation, credential redaction, TLS defaults,
+request isolation and timeout recovery. Use the [secured fixture](#secured-connection-checks)
+for real password authentication and certificate verification.
+
 ### Try the RPC harness
 
 ```sh

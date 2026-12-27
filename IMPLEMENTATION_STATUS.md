@@ -14,7 +14,7 @@ Reviewed the working tree after TLS and authentication changes (base `a97be2c`) 
 
 ## Local verification
 
-- Passed: `just lint`, `just test` (1 unit, 7 RPC and 3 stdio tests, including stalled-server recovery).
+- Passed: `just lint`, `just test` (1 unit, 9 connection, 3 RPC and 3 stdio tests). Run the P0 connection suite independently with `cargo test --locked --test connection`.
 - Passed: `scripts/check-secure-fixture.sh` against etcd 3.6.18. Verified the reader role with `etcdctl` and ran 14 plugin checks covering TLS, credentials, CA and name validation, and mTLS.
 - Passed: `scripts/check-connection.py` against a native etcd 3.6.18 server on macOS ARM64, port 32379. Both checks succeeded while running and failed after shutdown.
 - Passed: `just release` on macOS ARM64 and `scripts/validate_manifest.py` in an isolated Python environment.
