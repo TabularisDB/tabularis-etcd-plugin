@@ -1,0 +1,96 @@
+diff --git a/src-tauri/src/application/api.rs b/src-tauri/src/application/api.rs
+index 4a8dcad..d48170c 100644
+--- a/src-tauri/src/application/api.rs
++++ b/src-tauri/src/application/api.rs
+@@ -102,7 +102,7 @@ pub trait ApplicationApi: Send + Sync {
+     /// Acquire the instance provisioning lock so grant persistence, commit,
+     /// and session teardown execute atomically with respect to connection
+     /// provisioning and concurrent grant mutations.
+-    async fn acquire_provisioning_lock(&self) -> Option<tokio::sync::OwnedMutexGuard<()>> {
++    async fn acquire_provisioning_lock(&self) -> Option<tokio::sync::OwnedRwLockWriteGuard<()>> {
+         None
+     }
+ 
+@@ -347,12 +347,12 @@ impl ApplicationApi for RuntimeApplicationApi {
+         Some(self.state.access_grants.clone())
+     }
+ 
+-    async fn acquire_provisioning_lock(&self) -> Option<tokio::sync::OwnedMutexGuard<()>> {
+-        Some(self.state.provisioning_lock.clone().lock_owned().await)
++    async fn acquire_provisioning_lock(&self) -> Option<tokio::sync::OwnedRwLockWriteGuard<()>> {
++        Some(self.state.provisioning_lock.clone().write_owned().await)
+     }
+ 
+     async fn load_and_prune_access_grants(&self) -> Result<(), ApplicationError> {
+-        let _guard = self.state.provisioning_lock.lock().await;
++        let _guard = self.state.provisioning_lock.write().await;
+         let config_dir = self.runtime.paths.config_dir().to_path_buf();
+         let loaded = AccessGrantStore::load_from_dir(&config_dir).map_err(ApplicationError::new)?;
+         let conns = connections::load_redacted_connections(&self.runtime.paths.connections_file())
+@@ -588,15 +588,26 @@ impl ApplicationApi for RuntimeApplicationApi {
+                 .map_err(ApplicationError::new)?;
+             return Ok(Value::Null);
+         }
+-        let _guard = self.state.provisioning_lock.lock().await;
+-        connections::execute_for_principal(
++        // Tests may wait for unrelated remote endpoints. They need a stable
++        // provisioning snapshot, not exclusive access against other tests.
++        let probe = matches!(
++            &command,
++            connections::ConnectionCommand::TestConnection { .. }
++        );
++        let request = connections::execute_for_principal(
+             &self.runtime,
+             &self.state,
+             context.session_id,
+             context.principal.as_ref(),
+             command,
+-        )
+-        .await
++        );
++        if probe {
++            let _guard = self.state.provisioning_lock.read().await;
++            request.await
++        } else {
++            let _guard = self.state.provisioning_lock.write().await;
++            request.await
++        }
+         .map_err(ApplicationError::new)
+     }
+ 
+diff --git a/src-tauri/src/application/connection_provisioning.rs b/src-tauri/src/application/connection_provisioning.rs
+index a46295d..ed6333e 100644
+--- a/src-tauri/src/application/connection_provisioning.rs
++++ b/src-tauri/src/application/connection_provisioning.rs
+@@ -31,7 +31,7 @@ pub async fn execute_with_affected(
+ ) -> Result<(Value, Vec<crate::application::AuthenticatedPrincipal>), String> {
+     // All machine writes are serialized, including their runtime cleanup.
+     // Deterministic IDs also make retries after process restarts idempotent.
+-    let _guard = state.provisioning_lock.lock().await;
++    let _guard = state.provisioning_lock.write().await;
+     let file = load_file(runtime)?;
+     let reference = match &command {
+         ProvisionCommand::List => {
+diff --git a/src-tauri/src/runtime/state.rs b/src-tauri/src/runtime/state.rs
+index 09a061c..0af71b2 100644
+--- a/src-tauri/src/runtime/state.rs
++++ b/src-tauri/src/runtime/state.rs
+@@ -5,7 +5,8 @@ use std::sync::{Arc, Mutex};
+ use uuid::Uuid;
+ 
+ pub struct ApplicationState {
+-    pub provisioning_lock: Arc<tokio::sync::Mutex<()>>,
++    /// Connection probes may overlap each other, never provisioning or grant updates.
++    pub provisioning_lock: Arc<tokio::sync::RwLock<()>>,
+     pub access_grants: Arc<crate::application::AccessGrantStore>,
+     pub pending_install: Arc<crate::plugins::deep_link::PendingInstall>,
+     pub query_cancellation: Arc<crate::commands::QueryCancellationState>,
+@@ -48,7 +49,7 @@ fn abort_all(handles: &Arc<Mutex<AbortHandleMap>>) {
+ impl Default for ApplicationState {
+     fn default() -> Self {
+         Self {
+-            provisioning_lock: Arc::new(tokio::sync::Mutex::new(())),
++            provisioning_lock: Arc::new(tokio::sync::RwLock::new(())),
+             access_grants: Arc::new(crate::application::AccessGrantStore::empty()),
+             pending_install: Arc::new(crate::plugins::deep_link::PendingInstall::default()),
+             query_cancellation: Arc::new(crate::commands::QueryCancellationState::default()),

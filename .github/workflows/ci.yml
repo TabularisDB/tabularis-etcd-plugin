@@ -29,6 +29,10 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3
+        with:
+          version: '29.3'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
       - if: runner.os == 'Linux'
         run: cargo fmt --all --check
       - if: runner.os == 'Linux'
@@ -61,7 +65,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3
+        with:
+          version: '29.3'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: ./scripts/check-fixture.sh
+      - name: Verify TLS, mTLS and restricted authentication over stdio
+        run: |
+          archive=etcd-v3.6.18-linux-amd64.tar.gz
+          curl -fsSL --retry 3 "https://storage.googleapis.com/etcd/v3.6.18/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "3482439e0971c6f538b477356fc86825c3a792d2a8d5e67b15550b552e35f3cb  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          PATH="$RUNNER_TEMP/etcd-v3.6.18-linux-amd64:$PATH" ./scripts/check-secure-fixture.sh
 
   audit:
     runs-on: ubuntu-latest

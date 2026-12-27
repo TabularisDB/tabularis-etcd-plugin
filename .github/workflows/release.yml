@@ -43,6 +43,10 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
+      - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3
+        with:
+          version: '29.3'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: cargo build --locked --release --bin etcd-plugin --target ${{ matrix.target }}
       - run: python scripts/package.py ${{ matrix.target }} ${{ matrix.platform }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

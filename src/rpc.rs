@@ -1,8 +1,19 @@
 use crate::{error::RpcError, handlers};
 use serde_json::{Value, json};
 
-/// Tabularis sends one JSON-RPC object per line. Notifications have no id.
+/// Blocking entry point for the interactive harness and synchronous callers.
 pub fn handle_line(line: &str) -> Option<Value> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("cannot start RPC runtime");
+    let result = runtime.block_on(handle_line_async(line));
+    runtime.shutdown_background();
+    result
+}
+
+/// Tabularis sends one JSON-RPC object per line. Notifications have no id.
+pub async fn handle_line_async(line: &str) -> Option<Value> {
     if line.trim().is_empty() {
         return None;
     }
@@ -21,7 +32,7 @@ pub fn handle_line(line: &str) -> Option<Value> {
         return invalid();
     }
 
-    Some(match handlers::dispatch(method, &request["params"]) {
+    Some(match handlers::dispatch(method, &request["params"]).await {
         Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
         Err(error) => error.response(id),
     })

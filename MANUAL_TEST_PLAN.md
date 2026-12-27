@@ -7,13 +7,25 @@ synthetic data. Leave a check pending if its prerequisite is unavailable.
 
 - [ ] Run `just lint`, `just test` and `just release` from a clean checkout.
 - [ ] Run the README stdio example. Expect two JSON lines with the original
-      IDs, a null initialization result and a connection error with code -32000.
+      IDs, a null initialization result and a connection error with code -32000
+      when the fixture is stopped. Expect `{"success":true}` when running.
 - [ ] Run `./scripts/check-fixture.sh`. Confirm that all checks pass and the
       temporary Compose project is removed.
 - [ ] Use `just dev-install` with a test profile. Restart Tabularis. Find etcd
       in the connection picker, check port 2379 and confirm there is no
       database selector or connection-string import. Test Connection should
-      display the scaffold error. No live connection should be saved as healthy.
+      reject implicit plaintext. Select Disabled for the anonymous local fixture.
+- [ ] Verify the SSL tab exposes CA, client certificate and key paths. Use a
+      secured fixture with Verify Identity, a trusted CA and a restricted user.
+      Repeat with mTLS, a mismatched host and a wrong password. Confirm errors
+      do not disclose server messages, credentials or certificate paths.
+- [ ] Leave the initial SSL mode untouched. Confirm the driver attempts verified
+      TLS and will not fall back to plaintext. After testing mTLS, switch the
+      same form to Disabled with a loopback host and empty login. Hidden paths
+      must not prevent the connection. Adding a password must still fail.
+- [ ] In two Web tabs, start a check against a stalled listener, then immediately
+      check a healthy server. Expect the healthy reply first and a timeout for
+      the stalled check. Retry both with correct settings.
 - [ ] Trigger Release manually and inspect the five ZIPs. Each root contains
       only the executable, `.tabularium` and `LICENSE`. Confirm no release
       was published by the manual run.

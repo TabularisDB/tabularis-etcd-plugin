@@ -21,21 +21,25 @@ for requests and results.
 - [x] Cover malformed input, unsupported methods, credential redaction and EOF.
 - [x] Provide a seeded Compose fixture, CI checks and five release targets.
 
-The remaining sections describe proposed behavior. No live driver calls are implemented.
+Milestone 1 is in progress. Native `Maintenance/Status` checks support verified
+TLS, mTLS, password authentication and explicit anonymous loopback development.
+The plugin dispatches concurrent probes by ID. Tabularis Web 0.38.0 also
+serializes probes in the host; see the [Web report and companion patch](reports/p0-web/README.md).
+Desktop and release-runner verification remain pending.
 
 ## 1. Connect and authenticate
 
 - [ ] In `src/client.rs` and `src/models.rs`, add a native etcd v3 gRPC client
       with bounded connect and request deadlines. Verify its TLS and protobuf
       build requirements on all release runners before adding it to the lockfile.
-- [ ] Resolve host, port (default 2379), IPv6, CA and optional client certificate
+- [x] Resolve host, port (default 2379), IPv6, CA and optional client certificate
       and key from each request. Require verified TLS for credentials. Keep
       plaintext limited to explicitly configured local development.
-- [ ] Implement `test_connection` and `ping` with a real non-mutating round trip
+- [x] Implement `test_connection` and `ping` with a real non-mutating round trip
       supported by the intended role. Avoid cluster-admin permissions and
       keyspace-wide reads. Distinguish transport, TLS, authentication and
       authorization failures without echoing credentials, key data or tokens.
-- [ ] Isolate connections and authentication state across requests. Enable
+- [x] Isolate connections and authentication state across requests. Enable
       `supports_ssl` only after the relevant host fields work end to end.
 
 **Acceptance** — A live stdio test connects to the fixture and fails after it
@@ -83,7 +87,7 @@ keys at a fixed revision and no mutation for any accepted command.
 
 ## 4. Release readiness
 
-- [ ] Extend the fixture CI job to drive the actual executable through stdio
+- [x] Extend the fixture CI job to drive the actual executable through stdio
       and check TLS and scoped permissions. Keep isolated offline tests fast.
 - [ ] Run the [manual test plan](MANUAL_TEST_PLAN.md) on desktop and web.
       Record versions, target architecture and results in the release PR.

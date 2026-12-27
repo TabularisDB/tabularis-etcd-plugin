@@ -12,7 +12,7 @@ fn main() -> io::Result<()> {
             method => {
                 let request = json!({
                     "jsonrpc": "2.0", "id": index + 1, "method": method,
-                    "params": {"params": {"host": "127.0.0.1", "port": 2379}}
+                    "params": {"params": {"host": "127.0.0.1", "port": 2379, "ssl_mode": "disable"}}
                 });
                 if let Some(response) = etcd_plugin::handle_line(&request.to_string()) {
                     println!("{response}");

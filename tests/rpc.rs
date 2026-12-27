@@ -46,10 +46,8 @@ fn validates_nested_connection_fields_without_echoing_input() {
 }
 
 #[test]
-fn never_claims_a_live_connection_or_read() {
+fn rejects_unimplemented_reads() {
     for method in [
-        "test_connection",
-        "ping",
         "get_databases",
         "get_tables",
         "get_columns",
@@ -60,6 +58,52 @@ fn never_claims_a_live_connection_or_read() {
         assert_eq!(reply["error"]["code"], -32000);
         assert!(!reply.to_string().contains("secret"));
     }
+}
+
+#[test]
+fn rejects_plaintext_credentials_remote_hosts_and_tls_downgrades() {
+    for connection in [
+        json!({"host":"192.0.2.1", "ssl_mode":"disable"}),
+        json!({"host":"127.0.0.1", "ssl_mode":"preferred"}),
+        json!({"host":"127.0.0.1", "ssl_mode":"disabled", "password":"secret"}),
+        json!({"host":"::1", "ssl_mode":"disable", "ssl_ca":"secret", "username":"user"}),
+        json!({"host":"192.0.2.1", "ssl_mode":"disabled", "ssl_key":"secret"}),
+        json!({"host":"localhost", "ssl_mode":"disable", "username":"secret"}),
+        json!({"host":"localhost", "ssl_mode":"disable", "password":"secret"}),
+    ] {
+        let reply = call("ping", connection);
+        assert_eq!(reply["error"]["code"], -32000);
+        assert!(
+            reply["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("loopback")
+        );
+        assert!(!reply.to_string().contains("secret"));
+    }
+}
+
+#[test]
+fn rejects_invalid_tls_inputs_without_disclosure() {
+    for connection in [
+        json!({"host":"localhost", "password":"secret"}),
+        json!({"host":"localhost", "ssl_mode":"required", "username":"secret"}),
+        json!({"host":"localhost", "ssl_mode":"verify-full", "password":"secret"}),
+        json!({"host":"localhost", "ssl_mode":"verify_identity", "ssl_key":"secret"}),
+        json!({"host":"localhost", "ssl_mode":"verify_ca", "ssl_cert":"secret"}),
+        json!({"host":"secret@example.com", "ssl_mode":"require"}),
+        json!({"host":"https://secret", "ssl_mode":"required"}),
+    ] {
+        let reply = call("test_connection", connection);
+        assert_eq!(reply["error"]["code"], -32602);
+        assert!(!reply.to_string().contains("secret"));
+    }
+    let reply = call(
+        "ping",
+        json!({"host":"[::1]", "ssl_mode":"required", "ssl_ca":"missing/secret.pem"}),
+    );
+    assert_eq!(reply["error"]["code"], -32000);
+    assert!(!reply.to_string().contains("secret"));
 }
 
 #[test]
@@ -76,7 +120,7 @@ fn distinguishes_empty_metadata_read_only_errors_and_optional_methods() {
 }
 
 #[test]
-fn manifest_matches_scaffold() {
+fn manifest_matches_connection_capabilities() {
     let manifest: Value = serde_json::from_str(include_str!("../.tabularium")).unwrap();
     assert_eq!(manifest["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(manifest["executable"], env!("CARGO_PKG_NAME"));
@@ -85,13 +129,13 @@ fn manifest_matches_scaffold() {
     let capabilities = &manifest["capabilities"];
     assert_eq!(capabilities["single_database"], true);
     assert_eq!(capabilities["readonly"], true);
+    assert_eq!(capabilities["supports_ssl"], true);
     for flag in [
         "schemas",
         "views",
         "routines",
         "manage_tables",
         "connection_string",
-        "supports_ssl",
         "table_import",
         "table_export",
     ] {

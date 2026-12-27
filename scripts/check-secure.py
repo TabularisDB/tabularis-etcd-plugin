@@ -1,0 +1,51 @@
+"""Secure stdio probes for check-secure-fixture.sh, using only disposable credentials."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+plugin, mode = sys.argv[1:]
+base = dict(host='127.0.0.1', port=32379, ssl_mode='verify_identity', ssl_ca=str(Path('ca.pem').resolve()))
+if mode == 'tls':
+    base.update(username='reader', password='fixture-reader')
+    cases = [
+        ({}, None),
+        ({'password': 'wrong-secret'}, 'authentication'),
+        ({'ssl_ca': 'other.pem'}, 'TLS'),
+        ({'ssl_ca': None}, 'TLS'),
+        ({'host': 'localhost'}, 'TLS'),  # Certificate only has an IP SAN.
+        ({'ssl_mode': 'required'}, None),
+        ({'ssl_mode': None}, None),
+        ({'ssl_mode': ''}, None),
+        ({'ssl_mode': None, 'ssl_ca': 'other.pem'}, 'TLS'),
+        ({'username': '', 'password': ''}, 'authentication required'),
+    ]
+else:
+    base.update(ssl_cert='reader.pem', ssl_key='reader.key')
+    cases = [({}, None), ({'ssl_key': 'server.key'}, 'TLS'),
+             ({'ssl_key': None, 'ssl_cert': None}, 'client certificate'), ({}, None)]
+requests = [
+    dict(jsonrpc='2.0', id=i, method='ping' if i % 2 else 'test_connection',
+         params={'params': {**base, **changes}})
+    for i, (changes, _) in enumerate(cases)
+]
+# Web omits the field on untouched forms rather than sending a mode.
+for request in requests:
+    params = request['params']['params']
+    if params['ssl_mode'] is None:
+        del params['ssl_mode']
+result = subprocess.run([plugin], input=''.join(json.dumps(r) + '\n' for r in requests),
+                        capture_output=True, text=True, check=True, timeout=35)
+for secret in ['fixture-reader', 'wrong-secret', 'reader.key', 'other.pem', 'PRIVATE KEY']:
+    assert secret not in result.stdout + result.stderr, 'sensitive data in plugin output'
+replies = [json.loads(line) for line in result.stdout.splitlines()]
+replies.sort(key=lambda r: r['id'])
+assert len(replies) == len(cases)
+for i, ((_, expected), reply) in enumerate(zip(cases, replies)):
+    assert reply['id'] == i
+    if expected is None:
+        assert reply.get('result', False) == (None if i % 2 else {'success': True}), reply
+    else:
+        assert reply.get('error', {}).get('code') == -32000, reply
+        assert expected in reply['error']['message'], reply
+print(f'{mode}: {len(cases)} checks passed')

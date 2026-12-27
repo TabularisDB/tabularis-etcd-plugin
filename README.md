@@ -24,9 +24,9 @@ An [etcd](https://etcd.io/) driver plugin for [Tabularis](https://github.com/Tab
 the open-source database client.
 
 > [!IMPORTANT]
-> **Development scaffold.** You can install the driver locally, open its
-> connection form and test the JSON-RPC interface. The driver cannot connect
-> to etcd or read keys yet. The [implementation plan](IMPLEMENTATION_PLAN.md)
+> **In development.** Native etcd v3 connection checks support verified TLS,
+> client certificates and password authentication. Key browsing and reads are
+> not available yet. The [implementation plan](IMPLEMENTATION_PLAN.md)
 > covers the first read-only release.
 
 **[Start here if you want to contribute](#start-here--contributing)** or
@@ -78,17 +78,26 @@ Select **Etcd** to open the connection form. This example uses the local fixture
 
 | Tabularis field | Local fixture | Current behavior |
 | --- | --- | --- |
-| Host | `127.0.0.1` | Required. The driver rejects a blank host. |
+| Host | `127.0.0.1` | DNS name, IPv4 or IPv6 address without a scheme or port. |
 | Port | `2379` | Tabularis supplies the default. An explicit port must be an integer from 1 to 65535. |
-| Username and password | Leave blank | The fixture runs without authentication. The driver does not use credentials yet. |
+| Username and password | Leave blank | Supply both or neither. Requires verified TLS. |
+| SSL mode | `disabled` | Select `verify_identity` for secured servers. |
+| CA certificate | Leave blank | Optional path to a PEM trust bundle instead of bundled WebPKI roots. |
+| Client certificate and key | Leave blank | For mTLS, provide a PEM certificate chain and matching unencrypted PEM key. |
 | Connect via | Direct | The fixture listens on the loopback interface. |
 
 The manifest declares a single keyspace, so there is no database selector.
-Connection-string import and TLS settings are disabled.
+Connection-string import is disabled. Missing, null or blank SSL mode means
+verified TLS, matching the form's **Required** default. The driver always
+checks the certificate chain and host name or IP for `required`,
+`verify_ca`, `verify_identity` and their `require`, `verify-ca`, `verify-full`
+and `verify-identity` aliases. There is no plaintext fallback. Use paths on
+the plugin machine for `ssl_ca`, `ssl_cert` and `ssl_key` (1 MiB per file).
 
-**Test Connection** returns an error explaining that the etcd client is still
-under development, even when the fixture is running. Use the
-[fixture check](#local-etcd-fixture) to verify the server independently.
+For local development only, explicitly select `disabled` or `disable` for an
+anonymous loopback endpoint. Plaintext `localhost` maps to `127.0.0.1`.
+The driver ignores hidden certificate paths retained by the form in this mode
+without opening those files. It still rejects usernames, passwords and remote hosts.
 
 ## Installation
 
@@ -116,21 +125,25 @@ and run `just dev-install` or follow the manual steps below.
 1. Tabularis reads the manifest and starts `etcd-plugin` as a child process.
 2. The host writes one **JSON-RPC 2.0** request per line to standard input.
 3. The [dispatcher](src/handlers/mod.rs) routes each request to a handler.
-   The plugin writes one response per request ID to standard output.
+   Up to 16 requests run concurrently. The plugin writes one response per
+   request ID in completion order. Match responses by ID, not line position.
    Notifications receive no reply.
 4. The plugin exits when the host closes standard input.
 
-The [connection handler](src/client.rs) validates the nested connection fields
-locally. The [metadata](src/handlers/metadata.rs) and [query](src/handlers/query.rs)
-handlers reserve the entry points for the future etcd v3 client.
+The [connection handler](src/client.rs) creates a fresh native gRPC client for
+one etcd `Maintenance/Status` request without reading keys. Each check has a
+five-second overall deadline. A successful check does not establish read access.
+Tabularis Web 0.38.0 serializes connection tests before sending them to the
+plugin. See the [browser retest and optional host patch](reports/p0-web/README.md)
+for concurrent testing in separate tabs.
 
 ## Supported Operations
 
 | Request | Current result |
 | --- | --- |
 | `initialize` | Returns `null`. |
-| `test_connection`, `ping` | Returns `-32602` for invalid fields or `-32000` when validation passes. |
-| Database, table and column discovery | Returns `-32000` until the client is available. |
+| `test_connection`, `ping` | On success, `{"success":true}` and `null` respectively. Errors: `-32602` for invalid parameters or `-32000` for unsupported settings or failed checks. |
+| Database, table and column discovery | Returns `-32000` until discovery is implemented. |
 | `execute_query`, `count_query` | Returns `-32000`. No keys are read. |
 | Schemas, views, routines, triggers, foreign keys and indexes | Returns empty lists. |
 | `insert_record`, `update_record`, `delete_record` | Returns the read-only error `-32001`. |
@@ -142,7 +155,8 @@ handlers reserve the entry points for the future etcd v3 client.
 
 - [Stable Rust](https://rustup.rs/) with rustfmt and Clippy
 - [just](https://just.systems/) for the optional command shortcuts
-- Docker Compose v2 and Bash for the local fixture only
+- Protocol Buffers compiler (`protoc`, CI uses 29.3) on `PATH` and a C toolchain for `ring`
+- Docker Compose v2, Bash and Python 3 for the local fixture only
 
 ### Build and install locally
 
@@ -185,11 +199,12 @@ itself, send two requests from a POSIX shell.
 
 ```sh
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"settings":{}}}' \
-  '{"jsonrpc":"2.0","id":2,"method":"test_connection","params":{"params":{"host":"127.0.0.1","port":2379}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"test_connection","params":{"params":{"host":"127.0.0.1","port":2379,"ssl_mode":"disable"}}}' \
   | cargo run --locked --quiet --bin etcd-plugin
 ```
 
-Expect a `null` result for request 1 and error `-32000` for request 2.
+Expect `null` for request 1 and `{"success":true}` for request 2 with the
+fixture running (`just fixture-up`), or `-32000` with it stopped.
 
 ### Local etcd fixture
 
@@ -199,8 +214,8 @@ With port `2379` free, run the self-contained fixture check.
 ./scripts/check-fixture.sh
 ```
 
-It starts etcd, seeds four synthetic keys, checks exact reads, prefix boundaries
-and binary data with `etcdctl`, then removes the container. To inspect the keys
+It builds the plugin, checks `test_connection` and `ping` over stdio with etcd
+running and stopped, and verifies four seeded keys with `etcdctl` before cleanup. To inspect the keys
 yourself, run these commands instead.
 
 ```sh
@@ -211,6 +226,20 @@ just fixture-down
 
 The prefix matches `/demo/app/name`, `/demo/app/config` and `/demo/binary`.
 The key `/demo-other/outside` stays outside the result. Use synthetic data only.
+
+### Secured connection checks
+
+With `etcd` and `etcdctl` 3.6.18, OpenSSL 3+, and Python 3 on `PATH`, run:
+
+```sh
+just build
+./scripts/check-secure-fixture.sh
+```
+
+The script uses loopback ports 32379 and 32380 and a temporary data directory.
+It generates test certificates, grants a reader access only to `/demo/`, checks
+that scope with `etcdctl`, then tests TLS, passwords and mTLS over plugin stdio.
+It removes the temporary credentials and data on exit.
 
 ## Start Here — Contributing
 

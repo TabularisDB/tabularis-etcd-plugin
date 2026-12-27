@@ -4,10 +4,14 @@ mod query;
 use crate::{client, error::RpcError};
 use serde_json::Value;
 
-pub fn dispatch(method: &str, params: &Value) -> Result<Value, RpcError> {
+pub async fn dispatch(method: &str, params: &Value) -> Result<Value, RpcError> {
     match method {
         "initialize" => Ok(Value::Null),
-        "test_connection" | "ping" => client::check_connection(params),
+        "test_connection" => {
+            client::check_connection(params).await?;
+            Ok(serde_json::json!({"success": true}))
+        }
+        "ping" => client::check_connection(params).await.map(|()| Value::Null),
         "get_schemas" | "get_views" | "get_routines" | "get_triggers" | "get_foreign_keys"
         | "get_indexes" => Ok(Value::Array(Vec::new())),
         "get_databases"
