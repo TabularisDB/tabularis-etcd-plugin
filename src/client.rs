@@ -9,6 +9,8 @@ use tonic::{Code, transport::Endpoint};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
+pub const MAX_RESULT: usize = 2 * 1024 * 1024;
+const RANGE_TIMEOUT: RpcError = RpcError(-32000, "etcd range request timed out");
 const TIMEOUT: RpcError = RpcError(-32000, "etcd connection check timed out");
 const TRANSPORT: RpcError = RpcError(-32000, "Cannot reach etcd endpoint");
 const TLS: RpcError = RpcError(
@@ -60,6 +62,7 @@ fn connect_error(err: tonic::transport::Error, secure: bool) -> RpcError {
 enum Operation {
     Authenticate,
     Status,
+    Range,
 }
 
 fn rpc_error(err: etcd_client::Error, op: Operation, connection: &Connection) -> RpcError {
@@ -82,6 +85,21 @@ fn rpc_error(err: etcd_client::Error, op: Operation, connection: &Connection) ->
         return CLIENT_CERT;
     }
     match status.code() {
+        Code::OutOfRange
+            if status
+                .message()
+                .contains("decoded message length too large") =>
+        {
+            crate::error::TOO_LARGE
+        }
+        Code::OutOfRange if matches!(op, Operation::Range) => RpcError(
+            -32000,
+            "etcd revision compacted or unavailable; restart at page 1",
+        ),
+        Code::ResourceExhausted => {
+            RpcError(-32000, "etcd resource limit exceeded; reduce the page size")
+        }
+        Code::DeadlineExceeded if matches!(op, Operation::Range) => RANGE_TIMEOUT,
         Code::DeadlineExceeded => TIMEOUT,
         Code::Unavailable => TRANSPORT,
         Code::Cancelled => RpcError(
@@ -101,6 +119,7 @@ fn rpc_error(err: etcd_client::Error, op: Operation, connection: &Connection) ->
         _ if matches!(op, Operation::Authenticate) => {
             RpcError(-32000, "etcd authentication failed")
         }
+        _ if matches!(op, Operation::Range) => RpcError(-32000, "etcd range request failed"),
         _ => RpcError(-32000, "etcd status request failed"),
     }
 }
@@ -139,6 +158,28 @@ async fn connect(connection: &Connection) -> Result<Client, RpcError> {
     .await
     .map_err(|_| TIMEOUT)?
     .map_err(|err| rpc_error(err, Operation::Authenticate, connection))
+}
+
+pub async fn range(
+    params: &Value,
+    key: Vec<u8>,
+    options: etcd_client::GetOptions,
+) -> Result<etcd_client::GetResponse, RpcError> {
+    let connection = ConnectionParams::deserialize(params)
+        .map_err(|_| INVALID_PARAMS)?
+        .validate()?;
+    timeout(CONNECT_TIMEOUT + REQUEST_TIMEOUT, async {
+        let mut kv = connect(&connection)
+            .await?
+            .kv_client()
+            .max_decoding_message_size(MAX_RESULT);
+        timeout(REQUEST_TIMEOUT, kv.get(key, Some(options)))
+            .await
+            .map_err(|_| RANGE_TIMEOUT)?
+            .map_err(|err| rpc_error(err, Operation::Range, &connection))
+    })
+    .await
+    .map_err(|_| RANGE_TIMEOUT)?
 }
 
 async fn probe(connection: Connection) -> Result<(), RpcError> {

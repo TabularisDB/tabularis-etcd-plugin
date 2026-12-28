@@ -21,17 +21,58 @@ fn rejects_bad_envelopes_and_ignores_notifications() {
     assert!(handle_line(r#"{"jsonrpc":"2.0","method":"cancel","params":{"id":1}}"#).is_none());
 }
 
-#[tokio::test]
-async fn rejects_unimplemented_reads() {
-    for method in [
-        "get_databases",
-        "get_tables",
-        "get_columns",
-        "execute_query",
-        "count_query",
+#[test]
+fn explorer_has_one_consistent_static_table() {
+    assert_eq!(rpc("get_databases", json!({}))["result"], json!(["etcd"]));
+    assert_eq!(rpc("get_tables", json!({}))["result"][0]["name"], "keys");
+    let snapshot = rpc("get_schema_snapshot", json!({}));
+    let columns = &snapshot["result"][0]["columns"];
+    assert_eq!(columns.as_array().unwrap().len(), 6);
+    assert_eq!(columns[0]["is_pk"], true);
+    let single = rpc("get_columns", json!({"table":"keys"}));
+    assert_eq!(&single["result"], columns);
+    assert_eq!(
+        &rpc("get_all_columns_batch", json!({"tables":["keys"]}))["result"]["keys"],
+        columns
+    );
+    assert!(
+        rpc("get_columns", json!({"table":"other"}))
+            .get("error")
+            .is_some()
+    );
+}
+
+fn rpc(method: &str, params: serde_json::Value) -> serde_json::Value {
+    handle_line(&json!({"jsonrpc":"2.0","id":1,"method":method,"params":params}).to_string())
+        .unwrap()
+}
+
+#[test]
+fn classification_and_execution_share_strict_parser() {
+    for query in [r#"GET "a\"b""#, r#"PREFIX "/demo/""#] {
+        assert_eq!(
+            rpc("classify_query", json!({"query":query}))["result"]["kind"],
+            "select"
+        );
+    }
+    for query in [
+        r#"GET """#,
+        r#"PREFIX """#,
+        "GET key",
+        "DELETE secret",
+        "PUT secret",
+        r#"GET "x"; GET "y""#,
+        r#"PREFIX "x" LIMIT 1"#,
+        r#"SELECT * FROM "keys""#,
+        r#"GET "bad\x00""#,
     ] {
-        let reply = call(method, json!({"host":"localhost", "password":"secret"})).await;
-        assert_eq!(reply["error"]["code"], -32000);
+        let params = json!({"query":query,"params":{"host":"localhost","ssl_mode":"disable","password":"secret"}});
+        assert_eq!(
+            rpc("classify_query", params.clone())["result"]["kind"],
+            "unknown"
+        );
+        let reply = rpc("execute_query", params);
+        assert_eq!(reply["error"]["code"], -32602);
         assert!(!reply.to_string().contains("secret"));
     }
 }

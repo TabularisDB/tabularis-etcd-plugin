@@ -48,4 +48,13 @@ for i, ((_, expected), reply) in enumerate(zip(cases, replies)):
     else:
         assert reply.get('error', {}).get('code') == -32000, reply
         assert expected in reply['error']['message'], reply
-print(f'{mode}: {len(cases)} checks passed')
+queries = ['PREFIX "/demo/"', 'GET "/demo-other/outside"']
+reads = [dict(jsonrpc='2.0', id=i, method='execute_query', params=dict(params=base, query=query))
+         for i, query in enumerate(queries)]
+result = subprocess.run([plugin], input=''.join(json.dumps(r) + '\n' for r in reads),
+                        capture_output=True, text=True, check=True, timeout=8)
+assert 'forbidden' not in result.stdout + result.stderr
+allowed, denied = sorted(map(json.loads, result.stdout.splitlines()), key=lambda r: r['id'])
+assert allowed['result']['rows'][0][:2] == ['/demo/test', 'readable'], allowed
+assert 'authorization denied' in denied['error']['message'], denied
+print(f'{mode}: {len(cases)} checks and scoped reads passed')

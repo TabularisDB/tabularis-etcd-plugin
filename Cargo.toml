@@ -9,8 +9,9 @@ publish = false
 default-run = "etcd-plugin"
 
 [dependencies]
+base64 = "0.22"
 etcd-client = { version = "0.21.1", features = ["tls-ring", "raw-channel"] }
-tokio = { version = "1", features = ["rt", "time", "net", "fs", "io-util", "io-std", "macros"] }
+tokio = { version = "1", features = ["rt", "time", "net", "fs", "io-util", "io-std", "macros", "sync"] }
 tonic = { version = "0.14", default-features = false, features = ["channel", "tls-webpki-roots"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -155,6 +155,7 @@ dependencies = [
 name = "etcd-plugin"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "etcd-client",
  "serde",
  "serde_json",

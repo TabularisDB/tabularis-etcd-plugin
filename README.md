@@ -25,8 +25,8 @@ the open-source database client.
 
 > [!IMPORTANT]
 > **In development.** Native etcd v3 connection checks support verified TLS,
-> client certificates and password authentication. Key browsing and reads are
-> not available yet. The [implementation plan](IMPLEMENTATION_PLAN.md)
+> client certificates and password authentication. The virtual `keys` table
+> supports read-only browsing. The [implementation plan](IMPLEMENTATION_PLAN.md)
 > covers the first read-only release.
 
 **[Start here if you want to contribute](#start-here--contributing)** or
@@ -60,7 +60,7 @@ the open-source database client.
 - **Cross-platform builds** — The release workflow packages Linux x64 and
   ARM64, macOS x64 and ARM64, and Windows x64.
 
-The first release will focus on authenticated connections, exact-key lookups
+The driver supports authenticated connections, exact-key lookups
 and paginated reads within a permitted prefix. See the
 [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
@@ -143,11 +143,50 @@ for concurrent testing in separate tabs.
 | --- | --- |
 | `initialize` | Returns `null`. |
 | `test_connection`, `ping` | On success, `{"success":true}` and `null` respectively. Errors: `-32602` for invalid parameters or `-32000` for unsupported settings or failed checks. |
-| Database, table and column discovery | Returns `-32000` until discovery is implemented. |
-| `execute_query`, `count_query` | Returns `-32000`. No keys are read. |
+| Database, table, column, snapshot and batch discovery | Static `etcd` database and `keys` table. No keyspace reads. |
+| `execute_query`, `execute_read_only_query` | Exact-key or scoped prefix reads. |
+| `classify_query` | `select` for supported reads, `unknown` otherwise. |
+| `cancel` notification | Cancels an active request by `params.id`; no notification reply. |
 | Schemas, views, routines, triggers, foreign keys and indexes | Returns empty lists. |
 | `insert_record`, `update_record`, `delete_record` | Returns the read-only error `-32001`. |
 | Unknown methods and unsupported DDL | Returns `-32601` (`Method not found`). |
+
+### Reading keys
+
+Run one command at a time in the query editor. Use uppercase commands and one
+nonempty JSON string, with no semicolon or additional options:
+
+```text
+GET "/demo/app/name"
+```
+
+```text
+PREFIX "/demo/"
+```
+
+To browse the `keys` table, set **Browse prefix** in the plugin settings to
+`/demo/` (`initialize.params.settings.prefix`). This setting applies to **all
+connections** and also restricts explicit commands. Without it, only explicit
+`GET` and `PREFIX` reads are allowed. The only SQL form accepted is the host's
+`SELECT * FROM "keys"` with an optional positive `LIMIT` as a page cap.
+Use etcd roles to enforce permissions; a plugin setting is not an access control.
+
+Rows contain `key`, `value`, `create_revision`, `mod_revision`, `version` and
+`lease`. Metadata integers are decimal strings. UTF-8 is returned as text,
+including JSON and the empty string. Invalid UTF-8 is returned as an object,
+e.g. `{"encoding":"base64","data":"AP8B"}`. A missing key returns zero rows.
+
+- Use `page: 1` and a positive `limit` (default 100, capped at 500). While
+  `pagination.has_more` is true, request the next page with the same connection,
+  session, prefix and page size. Pages follow ascending byte order at the first
+  page's revision. Starting a new search replaces the previous cursor for that
+  connection and session. Restart at page 1 after cancellation, compaction,
+  expiry (two minutes), eviction (64 searches) or a plugin restart.
+- Each read has a five-second deadline. The driver accepts 128 KiB per input
+  line, 16 KiB per key and 2 MiB each for the gRPC response and encoded result.
+  An oversized page returns an error rather than silently skipping rows.
+  At 16 active network requests, additional ones fail immediately so cancellation
+  remains available. Closing stdin gives outstanding reads one second to finish.
 
 ## Building from Source
 

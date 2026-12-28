@@ -64,6 +64,52 @@ fn burst_over_concurrency_limit_drains_once_per_id_on_eof() {
 }
 
 #[test]
+fn cancellation_remains_available_at_capacity() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut input = String::new();
+    for id in 0..17 {
+        let req = json!({"jsonrpc":"2.0","id":id,"method":"execute_query","params":{
+            "params":{"host":"127.0.0.1","port":listener.local_addr().unwrap().port(),"ssl_mode":"disable"},
+            "query":"GET \"/demo/test\""}});
+        input.push_str(&format!("{req}\n"));
+    }
+    for id in (0..16).chain([0, 99]) {
+        let cancel = json!({"jsonrpc":"2.0","method":"cancel","params":{"id":id}});
+        input.push_str(&format!("{cancel}\n"));
+    }
+    let start = std::time::Instant::now();
+    let mut replies = run_plugin(&input);
+    assert!(start.elapsed() < std::time::Duration::from_secs(1));
+    replies.sort_by_key(|r| r["id"].as_u64());
+    assert_eq!(replies.len(), 17);
+    for (id, reply) in replies.iter().enumerate() {
+        assert_eq!(reply["id"], id);
+        assert_eq!(
+            reply["error"]["code"],
+            if id == 16 { -32000 } else { -32800 }
+        );
+    }
+}
+
+#[test]
+fn oversized_input_is_discarded_and_browse_scope_is_enforced() {
+    let mut input = "x".repeat(140_000);
+    input.push_str(r#"
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"settings":{"prefix":"/demo/"}}}
+{"jsonrpc":"2.0","id":2,"method":"classify_query","params":{"query":"SELECT * FROM \"keys\" LIMIT 20"}}
+{"jsonrpc":"2.0","id":3,"method":"execute_query","params":{"query":"GET \"/demo-other/outside\""}}
+"#);
+    let replies = run_plugin(&input);
+    assert_eq!(replies.len(), 4);
+    assert_eq!(replies[0]["error"]["code"], -32600);
+    assert_eq!(replies[2]["result"]["kind"], "select");
+    assert_eq!(
+        replies[3]["error"]["message"],
+        "Key outside configured prefix"
+    );
+}
+
+#[test]
 fn process_recovers_after_parse_error_and_exits_on_eof() {
     let mut replies = run_plugin(
         r#"bad JSON

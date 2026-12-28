@@ -2,7 +2,7 @@
   "id": "etcd",
   "name": "etcd",
   "version": "0.1.0",
-  "description": "Read-only etcd v3 driver in development. Supports verified TLS and authenticated connection checks; key reads are not yet available.",
+  "description": "Read-only etcd v3 explorer with verified TLS, exact key lookups and paginated prefix reads.",
   "kind": "driver",
   "engine": "etcd",
   "paradigms": ["key-value"],
@@ -13,7 +13,16 @@
   "default_port": 2379,
   "default_username": "",
   "executable": "etcd-plugin",
+  "settings": [
+    {
+      "key": "prefix",
+      "label": "Browse prefix",
+      "type": "string",
+      "description": "Restrict reads across all connections to this prefix (for example /demo/). Required for browsing keys; leave blank for explicit GET and PREFIX commands only."
+    }
+  ],
   "capabilities": {
+    "query_classification": true,
     "single_database": true,
     "schemas": false,
     "views": false,

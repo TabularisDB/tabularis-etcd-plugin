@@ -44,6 +44,8 @@ start() {
     exit 1
 }
 start
+"${ctl[@]}" put /demo/test readable
+"${ctl[@]}" put /demo-other/outside forbidden
 "${ctl[@]}" user add root:fixture-root
 "${ctl[@]}" user grant-role root root
 "${ctl[@]}" role add demo

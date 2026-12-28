@@ -48,12 +48,12 @@ connections to different endpoints. Verify that timeouts leave stdin responsive.
 
 ## 2. Define the explorer model
 
-- [ ] Expose one implicit database and a virtual `keys` table in
+- [x] Expose one implicit database and a virtual `keys` table in
       `src/handlers/metadata.rs`. Return static columns for key, value,
       create_revision, mod_revision, version and lease. No prefix scan on connect.
-- [ ] Define how the user selects a permitted prefix before browsing. Restrict
+- [x] Define how the user selects a permitted prefix before browsing. Restrict
       each read to that prefix. An absent scope must never trigger a full scan.
-- [ ] Implement `get_tables`, `get_columns`, snapshot and batch metadata
+- [x] Implement `get_tables`, `get_columns`, snapshot and batch metadata
       consistently. Check what the installed host sends when opening a table.
       If it generates SQL, implement only the exact bounded browse pattern or
       use a native workspace. Keep general SQL features disabled.
@@ -64,20 +64,20 @@ A denied request displays an error instead of an empty successful result.
 
 ## 3. Read keys and page through prefixes
 
-- [ ] In `src/handlers/query.rs`, propose a strict grammar for
+- [x] In `src/handlers/query.rs`, propose a strict grammar for
       `GET "/demo/app/name"` and `PREFIX "/demo/"`. Parse quoted literals once.
       Reject empty prefixes, writes, trailing statements and unknown options
       before contacting etcd. Use the same parser for `classify_query` and
       execution, then enable `query_classification` with contract tests.
-- [ ] Map reads to [KV Range](https://etcd.io/docs/v3.6/learning/api/#range).
+- [x] Map reads to [KV Range](https://etcd.io/docs/v3.6/learning/api/#range).
       Use bytewise prefix bounds, ascending key order and a hard page limit.
       Pin the first response revision, resume after the last key and retain
       the original upper bound. Scope cursors to connection, prefix and page
       size. Expire them on cancellation, compaction or a new search.
-- [ ] Return Tabularis rows with accurate `pagination.has_more`. Bound total
+- [x] Return Tabularis rows with accurate `pagination.has_more`. Bound total
       response bytes, distinguish missing keys from empty values, preserve
       non-UTF-8 data with an explicit encoding and keep 64-bit IDs lossless.
-- [ ] Keep cancellation off the blocked request path. Release resources on
+- [x] Keep cancellation off the blocked request path. Release resources on
       notification, deadline or EOF. Never emit a second reply.
 
 **Acceptance** — Compare with `etcdctl` for text, JSON, empty and binary data.
