@@ -42,7 +42,8 @@ when it stops. The fixtures cover bad CA, invalid credentials, a restricted user
 and concurrent probes to two independent endpoints. A stalled probe times out
 without blocking a healthy request. Stock Tabularis Web serializes probes in
 the host; see the [Web report and companion patch](reports/p0-web/README.md).
-Desktop UIs and the full hosted Release run are tracked separately in milestone 4.
+Desktop UI and hosted Release verification are recorded in the
+[Phase 4 report](reports/phase4/README.md).
 
 ## 2. Define the explorer model
 
@@ -83,15 +84,17 @@ Test adjacent prefixes, a trailing 0xff byte, one-row pages, concurrent updates,
 compaction, oversized values and cancellation. Verify no duplicate or skipped
 keys at a fixed revision and no mutation for any accepted command.
 
-## 4. Release readiness
+## 4. Release readiness — verification complete
 
 - [x] Extend the fixture CI job to drive the actual executable through stdio
       and check TLS and scoped permissions. Keep isolated offline tests fast.
-- [ ] Run the [manual test plan](MANUAL_TEST_PLAN.md) on desktop and web.
-      Record versions, target architecture and results in the release PR.
-- [ ] Update the README and manifest capabilities, refresh the registry schema,
-      synchronize Cargo and manifest versions and run the Release workflow
-      manually. Check all five ZIPs before pushing a release tag.
+- [x] Run the [manual test plan](MANUAL_TEST_PLAN.md) on desktop and web.
+      Record versions, architectures, results and the stock Web concurrency
+      exception in the [release verification report](reports/phase4/README.md).
+- [x] Update the README, review manifest capabilities and compare the bundled
+      registry schema with the live schema. Verify Cargo and manifest versions,
+      run the Release workflow manually and check all five ZIPs. Tagging and
+      publishing are separate release actions.
 
 Evaluate writes separately after read-only release feedback. Any write proposal
 must cover revision conflicts, RBAC, lease preservation and explicit confirmation

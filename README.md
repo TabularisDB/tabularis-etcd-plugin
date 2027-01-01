@@ -24,10 +24,10 @@ An [etcd](https://etcd.io/) driver plugin for [Tabularis](https://github.com/Tab
 the open-source database client.
 
 > [!IMPORTANT]
-> **In development.** Native etcd v3 connection checks support verified TLS,
-> client certificates and password authentication. The virtual `keys` table
-> supports read-only browsing. The [implementation plan](IMPLEMENTATION_PLAN.md)
-> covers the first read-only release.
+> **Read-only driver.** Native etcd v3 supports verified TLS, client
+> certificates, password authentication and scoped key reads. See the
+> [release verification report](reports/phase4/README.md) for tested hosts and
+> the known Web concurrency limitation.
 
 **[Start here if you want to contribute](#start-here--contributing)** or
 [try the local test harness](#try-the-rpc-harness).
@@ -103,14 +103,18 @@ without opening those files. It still rejects usernames, passwords and remote ho
 
 ### From the Tabularium registry
 
-The plugin has no published release yet. For development, clone this repository
-and run `just dev-install` or follow the manual steps below.
+If etcd is available in your Tabularium catalogue, select it under **Key-value**.
+Otherwise, use a [GitHub release](https://github.com/TabularisDB/tabularis-etcd-plugin/releases)
+or build from source using the manual steps below.
 
 ### Manual Installation
 
-1. [Build the release executable](#building-from-source).
+1. Download and extract the ZIP for your OS and CPU from
+   [GitHub Releases](https://github.com/TabularisDB/tabularis-etcd-plugin/releases),
+   or [build the release executable](#building-from-source).
 2. Copy the executable and the hidden [`.tabularium`](.tabularium) manifest
-   into the directory for your platform.
+   into the directory below. On Linux and macOS, make sure the executable is
+   marked executable (`chmod +x etcd-plugin`).
 
    | OS | Plugin directory |
    | --- | --- |
@@ -133,9 +137,10 @@ and run `just dev-install` or follow the manual steps below.
 The [connection handler](src/client.rs) creates a fresh native gRPC client for
 one etcd `Maintenance/Status` request without reading keys. Each check has a
 five-second overall deadline. A successful check does not establish read access.
-Tabularis Web 0.38.0 serializes connection tests before sending them to the
-plugin. See the [browser retest and optional host patch](reports/p0-web/README.md)
-for concurrent testing in separate tabs.
+Stock Tabularis Web 0.38.0 and 0.39.0 serialize connection tests before
+sending them to the plugin. A healthy check in another tab can therefore wait
+behind a stalled one. See the [0.39.0 retest](reports/phase4/README.md#known-upstream-limitation)
+and the [host patch tested on 0.38.0](reports/p0-web/README.md).
 
 ## Supported Operations
 
@@ -286,10 +291,11 @@ just build
 ./scripts/check-secure-fixture.sh
 ```
 
-The script uses loopback ports 32379 and 32380 and a temporary data directory.
+The script uses loopback ports 32379–32382 and temporary data directories.
 It generates test certificates, grants a reader access only to `/demo/`, checks
-that scope with `etcdctl`, then tests TLS, passwords and mTLS over plugin stdio.
-It removes the temporary credentials and data on exit.
+that scope with `etcdctl`, and exercises TLS, passwords and mTLS over plugin stdio.
+It runs anonymous probes against a second endpoint concurrently to verify
+connection isolation, then removes the temporary credentials and data.
 
 ## Start Here — Contributing
 

@@ -2,6 +2,8 @@
 
 Record the Git commit, OS, CPU, Tabularis version and etcd image tag. Use
 synthetic data. Leave a check pending if its prerequisite is unavailable.
+See the [0.1.0 release verification report](reports/phase4/README.md) for the
+latest desktop, Web and archive results.
 
 ## Scaffold
 
@@ -25,7 +27,9 @@ synthetic data. Leave a check pending if its prerequisite is unavailable.
       must not prevent the connection. Adding a password must still fail.
 - [ ] In two Web tabs, start a check against a stalled listener, then immediately
       check a healthy server. Expect the healthy reply first and a timeout for
-      the stalled check. Retry both with correct settings.
+      the stalled check. Retry both with correct settings. Stock Web 0.38.0
+      and 0.39.0 are known to fail the ordering check in the host; record it
+      separately from plugin stdio concurrency.
 - [ ] Trigger Release manually and inspect the five ZIPs. Each root contains
       only the executable, `.tabularium` and `LICENSE`. Confirm no release
       was published by the manual run.
