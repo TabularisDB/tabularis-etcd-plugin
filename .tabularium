@@ -10,6 +10,28 @@
   "readme": "README.md",
   "color": "#419EDA",
   "icon": "https://raw.githubusercontent.com/etcd-io/etcd/v3.6.18/logos/etcd-glyph-color.svg",
+  "screenshots": [
+    {
+      "url": "https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/picker.png",
+      "caption": "Find etcd under Key-value in Add Connection.",
+      "alt": "Tabularis Desktop database picker with etcd installed under Key-value"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/mtls.png",
+      "caption": "Test a verified mutual TLS connection from the SSL tab.",
+      "alt": "Desktop etcd connection form showing a successful mutual TLS connection"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/keys.png",
+      "caption": "Browse the scoped keys table, including text, JSON and binary values.",
+      "alt": "Scoped etcd keys table showing text, JSON and a binary value"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/get.png",
+      "caption": "Read an exact key with GET in the query console.",
+      "alt": "Desktop console showing an etcd GET result"
+    }
+  ],
   "default_port": 2379,
   "default_username": "",
   "executable": "etcd-plugin",

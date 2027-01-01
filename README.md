@@ -35,6 +35,7 @@ the open-source database client.
 ## Table of Contents
 
 - [Features](#features)
+- [Downloads](#downloads)
 - [Screenshots](#screenshots)
 - [Connection Configuration](#connection-configuration)
 - [Installation](#installation)
@@ -64,15 +65,39 @@ The driver supports authenticated connections, exact-key lookups
 and paginated reads within a permitted prefix. See the
 [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
+## Downloads
+
+[![GitHub release downloads](https://img.shields.io/github/downloads/TabularisDB/tabularis-etcd-plugin/total?label=GitHub%20downloads)](https://github.com/TabularisDB/tabularis-etcd-plugin/releases)
+
+Install from [Tabularium](https://registry.tabularis.dev/plugins/etcd), or download a ZIP for [manual installation](#manual-installation):
+
+| Platform | Architecture | Latest ZIP |
+| --- | --- | --- |
+| macOS | Apple silicon (ARM64) | [Download](https://github.com/TabularisDB/tabularis-etcd-plugin/releases/latest/download/etcd-plugin-darwin-arm64.zip) |
+| macOS | Intel (x64) | [Download](https://github.com/TabularisDB/tabularis-etcd-plugin/releases/latest/download/etcd-plugin-darwin-x64.zip) |
+| Linux | ARM64 | [Download](https://github.com/TabularisDB/tabularis-etcd-plugin/releases/latest/download/etcd-plugin-linux-arm64.zip) |
+| Linux | x64 | [Download](https://github.com/TabularisDB/tabularis-etcd-plugin/releases/latest/download/etcd-plugin-linux-x64.zip) |
+| Windows | x64 | [Download](https://github.com/TabularisDB/tabularis-etcd-plugin/releases/latest/download/etcd-plugin-win-x64.zip) |
+
+[SHA-256 checksums](https://github.com/TabularisDB/tabularis-etcd-plugin/releases/latest/download/SHA256SUMS.txt) · [Release history](https://github.com/TabularisDB/tabularis-etcd-plugin/releases) · [Tabularium download statistics](https://registry.tabularis.dev/api/plugins/etcd/downloads)
+
 ## Screenshots
 
-After a local installation, search for **etcd** in **Add Connection**.
+These screenshots show Tabularis Desktop 0.39.0 with the etcd 3.6.18 test fixture and synthetic keys.
 
-![Tabularis database picker showing the installed etcd driver under Key-value](https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/01-database-picker.png)
+**Find etcd under Key-value** in the Add Connection dialog.
 
-Select **Etcd** to open the connection form. This example uses the local fixture.
+![Tabularis Desktop database picker with etcd installed under Key-value](https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/picker.png)
 
-![etcd connection form with host 127.0.0.1, port 2379 and empty credentials](https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/02-connection-form.png)
+**Verify a mutual TLS connection** from the SSL tab.
+
+![Desktop etcd connection form showing a successful mutual TLS connection](https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/mtls.png)
+
+**Browse the scoped `keys` table** or run a read in the console.
+
+![Scoped etcd keys table showing text, JSON and a binary value](https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/keys.png)
+
+![Desktop console showing an etcd GET result](https://raw.githubusercontent.com/TabularisDB/tabularis-etcd-plugin/main/assets/desktop/get.png)
 
 ## Connection Configuration
 
