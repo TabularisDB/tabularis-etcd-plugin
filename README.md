@@ -67,7 +67,7 @@ and paginated reads within a permitted prefix. See the
 
 ## Downloads
 
-[![GitHub release downloads](https://img.shields.io/github/downloads/TabularisDB/tabularis-etcd-plugin/total?label=GitHub%20downloads)](https://github.com/TabularisDB/tabularis-etcd-plugin/releases)
+![Downloads](https://img.shields.io/github/downloads/TabularisDB/tabularis-etcd-plugin/total.svg?style=flat)
 
 Install from [Tabularium](https://registry.tabularis.dev/plugins/etcd), or download a ZIP for [manual installation](#manual-installation):
 
