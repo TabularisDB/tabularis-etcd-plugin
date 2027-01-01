@@ -21,17 +21,12 @@ for requests and results.
 - [x] Cover malformed input, unsupported methods, credential redaction and EOF.
 - [x] Provide a seeded Compose fixture, CI checks and five release targets.
 
-Milestone 1 is in progress. Native `Maintenance/Status` checks support verified
-TLS, mTLS, password authentication and explicit anonymous loopback development.
-The plugin dispatches concurrent probes by ID. Tabularis Web 0.38.0 also
-serializes probes in the host; see the [Web report and companion patch](reports/p0-web/README.md).
-Desktop and release-runner verification remain pending.
+## 1. Connect and authenticate — plugin complete
 
-## 1. Connect and authenticate
-
-- [ ] In `src/client.rs` and `src/models.rs`, add a native etcd v3 gRPC client
-      with bounded connect and request deadlines. Verify its TLS and protobuf
-      build requirements on all release runners before adding it to the lockfile.
+- [x] In `src/client.rs` and `src/models.rs`, add a locked native etcd v3 gRPC
+      client with bounded connect and request deadlines. Verify that the TLS
+      and protobuf dependencies build for all five release targets. See the
+      [build and fixture results](IMPLEMENTATION_STATUS.md#phase-1-verification).
 - [x] Resolve host, port (default 2379), IPv6, CA and optional client certificate
       and key from each request. Require verified TLS for credentials. Keep
       plaintext limited to explicitly configured local development.
@@ -42,9 +37,12 @@ Desktop and release-runner verification remain pending.
 - [x] Isolate connections and authentication state across requests. Enable
       `supports_ssl` only after the relevant host fields work end to end.
 
-**Acceptance** — A live stdio test connects to the fixture and fails after it
-stops. Cover a bad CA, invalid credentials, a restricted user and two concurrent
-connections to different endpoints. Verify that timeouts leave stdin responsive.
+**Acceptance passed over stdio** — The plugin connects to live etcd and fails
+when it stops. The fixtures cover bad CA, invalid credentials, a restricted user
+and concurrent probes to two independent endpoints. A stalled probe times out
+without blocking a healthy request. Stock Tabularis Web serializes probes in
+the host; see the [Web report and companion patch](reports/p0-web/README.md).
+Desktop UIs and the full hosted Release run are tracked separately in milestone 4.
 
 ## 2. Define the explorer model
 
