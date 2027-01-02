@@ -1,14 +1,14 @@
 {
   "id": "etcd",
   "name": "etcd",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read-only etcd v3 explorer with verified TLS, exact key lookups and paginated prefix reads.",
   "kind": "driver",
   "engine": "etcd",
   "paradigms": ["key-value"],
   "license": "Apache-2.0",
   "readme": "README.md",
-  "color": "#419EDA",
+  "color": "#1E293B",
   "icon": "https://raw.githubusercontent.com/etcd-io/etcd/v3.6.18/logos/etcd-glyph-color.svg",
   "screenshots": [
     {

@@ -1,6 +1,6 @@
 [package]
 name = "etcd-plugin"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "Tabularis driver plugin for etcd v3"
 repository = "https://github.com/TabularisDB/tabularis-etcd-plugin"
