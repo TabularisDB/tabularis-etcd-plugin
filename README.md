@@ -15,6 +15,8 @@
 # tabularis-etcd-plugin
 
 <p align="center">
+  <a href="https://github.com/TabularisDB/tabularis-etcd-plugin/releases/latest"><img src="https://img.shields.io/github/v/release/TabularisDB/tabularis-etcd-plugin?style=plastic&amp;label=release&amp;color=blue" alt="Latest release" /></a>
+  <a href="https://github.com/TabularisDB/tabularis-etcd-plugin/releases"><img src="https://img.shields.io/github/downloads/TabularisDB/tabularis-etcd-plugin/total?style=plastic&amp;label=downloads&amp;color=green" alt="Total GitHub release downloads" /></a>
   <a href="https://github.com/TabularisDB/tabularis-etcd-plugin/actions/workflows/ci.yml"><img src="https://github.com/TabularisDB/tabularis-etcd-plugin/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/TabularisDB/tabularis-etcd-plugin/actions/workflows/release.yml"><img src="https://github.com/TabularisDB/tabularis-etcd-plugin/actions/workflows/release.yml/badge.svg" alt="Release workflow" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache License 2.0" /></a>
@@ -66,8 +68,6 @@ and paginated reads within a permitted prefix. See the
 [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 ## Downloads
-
-![Downloads](https://img.shields.io/github/downloads/TabularisDB/tabularis-etcd-plugin/total.svg?style=flat)
 
 Install from [Tabularium](https://registry.tabularis.dev/plugins/etcd), or download a ZIP for [manual installation](#manual-installation):
 
